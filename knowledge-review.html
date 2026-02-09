@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识库审核系统</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue-1:#e6f7ff;--blue-3:#91d5ff;--blue-5:#40a9ff;--blue-6:#1890ff;--blue-7:#096dd9;
+  --green-1:#f6ffed;--green-3:#b7eb8f;--green-6:#52c41a;--green-7:#389e0d;
+  --gold-1:#fffbe6;--gold-3:#ffe58f;--gold-6:#faad14;
+  --red-1:#fff1f0;--red-5:#ff4d4f;--red-6:#f5222d;
+  --g1:#fff;--g2:#fafafa;--g3:#f5f5f5;--g4:#f0f0f0;--g5:#d9d9d9;
+  --g6:#bfbfbf;--g7:#8c8c8c;--g8:#595959;--g9:#262626;
+  --sh1:0 2px 8px rgba(0,0,0,.06);--sh2:0 4px 16px rgba(0,0,0,.08);
+  --r:6px;--rl:8px;
+  --f:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  --fm:'SF Mono',Consolas,'Liberation Mono',Menlo,monospace;
+}
+body{font-family:var(--f);background:var(--g2);color:var(--g9);min-height:100vh;font-size:14px;line-height:1.5715;-webkit-font-smoothing:antialiased}
+.layout{max-width:1152px;margin:0 auto;padding:0 24px}
+.header{background:var(--g1);border-bottom:1px solid var(--g4);position:sticky;top:0;z-index:100;height:56px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:100%}
+.header-left{display:flex;align-items:center;gap:12px}
+.logo-icon{width:32px;height:32px;border-radius:var(--r);background:var(--blue-6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.header-title{font-size:16px;font-weight:600;color:var(--g9)}
+.header-date{font-size:13px;color:var(--g7)}
+
+/* ═══ STATS ═══ */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:24px 0 16px}
+.stat-card{background:var(--g1);border-radius:var(--rl);padding:20px;border:1px solid var(--g4);transition:box-shadow .2s,border-color .2s}
+.stat-card:hover{box-shadow:var(--sh1);border-color:var(--g5)}
+.stat-label{font-size:13px;color:var(--g7);margin-bottom:8px}
+.stat-value{font-size:30px;font-weight:600;font-family:var(--fm);line-height:1.2}
+.stat-card[data-type="total"] .stat-value{color:var(--blue-6)}
+.stat-card[data-type="pending"] .stat-value{color:var(--gold-6)}
+.stat-card[data-type="adopted"] .stat-value{color:var(--green-6)}
+.stat-card[data-type="rejected"] .stat-value{color:var(--g7)}
+.stat-card .stat-icon{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:36px;opacity:.12}
+
+/* ═══ CONTENT CARD ═══ */
+.content-card{background:var(--g1);border-radius:var(--rl);border:1px solid var(--g4);margin-bottom:24px;overflow:hidden}
+
+/* ═══ FILTER BAR ═══ */
+.filter-bar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--g4);gap:12px;flex-wrap:wrap}
+.filter-tabs{display:flex;gap:0}
+.filter-tab{padding:6px 16px;font-size:13px;font-weight:400;background:transparent;color:var(--g8);border:1px solid var(--g5);cursor:pointer;transition:all .2s;font-family:var(--f);line-height:1.5}
+.filter-tab:first-child{border-radius:var(--r) 0 0 var(--r)}
+.filter-tab:last-child{border-radius:0 var(--r) var(--r) 0}
+.filter-tab:not(:first-child){margin-left:-1px}
+.filter-tab:hover{color:var(--blue-6);border-color:var(--blue-6);z-index:1}
+.filter-tab.active{color:var(--blue-6);border-color:var(--blue-6);background:var(--blue-1);z-index:2}
+.search-box{position:relative}
+.search-box input{width:240px;height:32px;padding:4px 11px 4px 32px;background:var(--g1);border:1px solid var(--g5);border-radius:var(--r);color:var(--g9);font-size:13px;font-family:var(--f);outline:none;transition:border-color .2s,box-shadow .2s}
+.search-box input::placeholder{color:var(--g6)}
+.search-box input:hover{border-color:var(--blue-5)}
+.search-box input:focus{border-color:var(--blue-6);box-shadow:0 0 0 2px rgba(24,144,255,.2)}
+.search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--g6)}
+
+/* ═══ QUESTION LIST ═══ */
+.question-list{padding:0}
+.q-header{display:flex;align-items:center;padding:10px 20px;background:var(--g3);border-bottom:1px solid var(--g4);gap:16px;font-size:13px;font-weight:500;color:var(--g7)}
+.q-header .q-content{font-weight:500}
+.q-header .q-meta-inline{font-family:var(--f)}
+.q-header .q-actions{color:var(--g7)}
+.q-row{display:flex;align-items:center;padding:14px 20px;border-bottom:1px solid var(--g4);transition:background .15s;gap:16px}
+.q-row:last-child{border-bottom:none}
+.q-row:hover{background:var(--g3)}
+.q-content{flex:1;font-size:14px;color:var(--g9);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.q-meta-inline{display:flex;gap:16px;font-size:12px;color:var(--g7);flex-shrink:0;font-family:var(--fm)}
+.q-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+
+/* ═══ BADGES ═══ */
+.badge{display:inline-flex;align-items:center;padding:1px 8px;border-radius:var(--r);font-size:12px;font-weight:400;white-space:nowrap;border:1px solid}
+.badge-pending{background:var(--gold-1);color:var(--gold-6);border-color:var(--gold-3)}
+.badge-adopted{background:var(--green-1);color:var(--green-6);border-color:var(--green-3)}
+.badge-rejected{background:var(--g3);color:var(--g7);border-color:var(--g5)}
+
+/* ═══ BUTTONS ═══ */
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:4px 15px;height:32px;border-radius:var(--r);font-size:13px;font-weight:400;cursor:pointer;transition:all .2s;font-family:var(--f);border:1px solid;line-height:1.5}
+.btn-primary{background:var(--blue-6);color:#fff;border-color:var(--blue-6)}
+.btn-primary:hover{background:var(--blue-5);border-color:var(--blue-5)}
+.btn-default{background:var(--g1);color:var(--g8);border-color:var(--g5)}
+.btn-default:hover{color:var(--blue-6);border-color:var(--blue-6)}
+.btn-danger{background:var(--g1);color:var(--red-5);border-color:var(--red-5)}
+.btn-danger:hover{color:var(--red-6);border-color:var(--red-6)}
+.btn-success{background:var(--green-6);color:#fff;border-color:var(--green-6)}
+.btn-success:hover{background:var(--green-7);border-color:var(--green-7)}
+.btn-link{background:none;border:none;color:var(--blue-6);padding:0;height:auto;cursor:pointer;font-size:13px}
+.btn-link:hover{color:var(--blue-5)}
+.btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+
+/* ═══ LOAD MORE ═══ */
+.load-more-wrap{text-align:center;padding:16px 20px}
+.btn-load-more{padding:5px 24px;border-radius:var(--r);background:var(--g1);color:var(--g8);border:1px solid var(--g5);font-size:13px;cursor:pointer;font-family:var(--f);transition:all .2s}
+.btn-load-more:hover{color:var(--blue-6);border-color:var(--blue-6)}
+.btn-load-more:disabled{opacity:.4;cursor:not-allowed}
+
+/* ═══ EMPTY ═══ */
+.empty-state{text-align:center;padding:48px 20px;color:var(--g7)}
+.empty-state svg{margin-bottom:12px;color:var(--g5)}
+
+/* ═══ SKELETON ═══ */
+.skeleton{position:relative;overflow:hidden;background:var(--g4);border-radius:4px}
+.skeleton::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:shimmer 1.5s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.skel-row{display:flex;align-items:center;padding:16px 20px;gap:16px;border-bottom:1px solid var(--g4)}
+.skel-text{height:14px;border-radius:4px}
+.skel-badge{width:52px;height:22px;border-radius:var(--r)}
+.skel-btn{width:56px;height:28px;border-radius:var(--r)}
+
+/* ═══ MODAL ═══ */
+.modal-mask{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .25s}
+.modal-mask.open{opacity:1;visibility:visible}
+.modal-wrap{width:560px;max-width:92vw;max-height:85vh;background:var(--g1);border-radius:var(--rl);box-shadow:var(--sh2);display:flex;flex-direction:column;transform:translateY(12px) scale(.98);transition:transform .25s;overflow:hidden}
+.modal-mask.open .modal-wrap{transform:translateY(0) scale(1)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--g4)}
+.modal-head h3{font-size:16px;font-weight:600}
+.modal-close{width:28px;height:28px;border-radius:var(--r);background:none;border:none;color:var(--g7);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .15s}
+.modal-close:hover{background:var(--g3);color:var(--g9)}
+.modal-body{padding:24px;overflow-y:auto;flex:1}
+.modal-question{padding:12px 16px;background:var(--g3);border-radius:var(--r);border-left:3px solid var(--blue-6);font-size:14px;line-height:1.75;margin-bottom:16px;color:var(--g9)}
+.modal-meta{display:flex;flex-wrap:wrap;gap:20px;font-size:13px;color:var(--g7);margin-bottom:20px}
+.modal-meta span{display:flex;align-items:center;gap:4px}
+.modal-divider{height:1px;background:var(--g4);margin:0 0 20px}
+
+/* ═══ MODAL ACTIONS ═══ */
+.modal-actions{display:flex;gap:10px;margin-bottom:16px}
+.btn-mode{flex:1;padding:10px 0;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;font-family:var(--f);border:1px solid}
+.btn-mode-reject{background:var(--g1);color:var(--g8);border-color:var(--g5)}
+.btn-mode-reject:hover{color:var(--red-5);border-color:var(--red-5)}
+.btn-mode-reject.active{background:var(--red-1);color:var(--red-5);border-color:var(--red-5)}
+.btn-mode-adopt{background:var(--g1);color:var(--g8);border-color:var(--g5)}
+.btn-mode-adopt:hover{color:var(--green-6);border-color:var(--green-6)}
+.btn-mode-adopt.active{background:var(--green-1);color:var(--green-6);border-color:var(--green-6)}
+
+.action-panel{display:none;padding:16px;background:var(--g3);border-radius:var(--r);animation:fadeIn .2s}
+.action-panel.visible{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.field-group{margin-bottom:12px}
+.field-group label{display:block;font-size:13px;color:var(--g8);margin-bottom:4px;font-weight:500}
+.field-group select,.field-group textarea,.field-group input[type="text"]{width:100%;padding:5px 11px;background:var(--g1);border:1px solid var(--g5);border-radius:var(--r);color:var(--g9);font-size:13px;font-family:var(--f);outline:none;transition:border-color .2s,box-shadow .2s;resize:vertical}
+.field-group select:focus,.field-group textarea:focus,.field-group input[type="text"]:focus{border-color:var(--blue-6);box-shadow:0 0 0 2px rgba(24,144,255,.2)}
+.field-group textarea{min-height:100px}
+.btn-submit{width:100%;height:36px;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;font-family:var(--f);border:none;margin-top:8px;color:#fff}
+.btn-submit-reject{background:var(--g7)}
+.btn-submit-reject:hover{background:var(--g8)}
+.btn-submit-adopt{background:var(--blue-6)}
+.btn-submit-adopt:hover{background:var(--blue-5)}
+.btn-submit:disabled{opacity:.4;cursor:not-allowed}
+
+.reviewed-info{padding:16px;background:var(--g3);border-radius:var(--r);font-size:13px;color:var(--g8);line-height:1.8}
+.reviewed-info strong{color:var(--g9);font-weight:500}
+.reviewed-info p{margin-bottom:4px}
+
+/* ═══ TOAST ═══ */
+.toast-wrap{position:fixed;top:24px;right:24px;z-index:2000;display:flex;flex-direction:column;gap:8px}
+.toast{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:var(--r);font-size:13px;background:var(--g1);box-shadow:var(--sh2);border:1px solid var(--g4);animation:toastIn .3s ease,toastOut .3s ease 2.7s forwards;max-width:380px}
+.toast-success{border-color:var(--green-3);color:var(--green-7)}
+.toast-success::before{content:'';display:block;width:6px;height:6px;border-radius:50%;background:var(--green-6);flex-shrink:0}
+.toast-error{border-color:var(--red-5);color:var(--red-6)}
+.toast-error::before{content:'';display:block;width:6px;height:6px;border-radius:50%;background:var(--red-5);flex-shrink:0}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateX(20px)}}
+
+/* ═══ SPINNER ═══ */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--g5);border-top-color:var(--blue-6);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:768px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .filter-bar{flex-direction:column;align-items:stretch}
+  .search-box{width:100%}.search-box input{width:100%}
+  .q-row{flex-direction:column;align-items:flex-start;gap:8px}
+  .q-meta-inline{flex-wrap:wrap}
+  .modal-wrap{width:96vw}
+}
+</style>
+</head>
+<body>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<header class="header">
+  <div class="layout header-inner">
+    <div class="header-left">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <span class="header-title">知识库审核系统</span>
+    </div>
+    <span class="header-date" id="headerDate"></span>
+  </div>
+</header>
+
+<main class="layout">
+  <div class="stats-row">
+    <div class="stat-card" data-type="total">
+      <div class="stat-label">总问题数</div>
+      <div class="stat-value" id="statTotal">--</div>
+    </div>
+    <div class="stat-card" data-type="pending">
+      <div class="stat-label">待审阅</div>
+      <div class="stat-value" id="statPending">--</div>
+    </div>
+    <div class="stat-card" data-type="adopted">
+      <div class="stat-label">已采纳</div>
+      <div class="stat-value" id="statAdopted">--</div>
+    </div>
+    <div class="stat-card" data-type="rejected">
+      <div class="stat-label">未采纳</div>
+      <div class="stat-value" id="statRejected">--</div>
+    </div>
+  </div>
+
+  <div class="content-card">
+    <div class="filter-bar">
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-status="">全部</button>
+        <button class="filter-tab" data-status="待审阅">待审阅</button>
+        <button class="filter-tab" data-status="已审阅已采纳">已采纳</button>
+        <button class="filter-tab" data-status="已审阅未采纳">未采纳</button>
+      </div>
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索问题内容...">
+      </div>
+    </div>
+    <div class="q-header">
+      <div class="q-content">问题内容</div>
+      <div class="q-meta-inline"><span>提问时间</span><span>提问用户</span><span>来源渠道</span></div>
+      <div class="q-actions">状态 / 操作</div>
+    </div>
+    <div class="question-list" id="questionList"></div>
+    <div class="empty-state" id="emptyState" style="display:none">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+      <div>暂无匹配的问题记录</div>
+    </div>
+    <div class="load-more-wrap" id="loadMoreWrap" style="display:none">
+      <button class="btn-load-more" id="btnLoadMore">加载更多</button>
+    </div>
+  </div>
+</main>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal-wrap">
+    <div class="modal-head">
+      <h3>问题审阅</h3>
+      <button class="modal-close" id="modalClose">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:8000';
+let currentStatus = '', currentSearch = '', currentPageToken = null;
+let hasMore = false, isLoading = false, currentRecord = null;
+const itemCache = new Map();
+
+document.addEventListener('DOMContentLoaded', () => {
+  setHeaderDate(); showSkeletons(); loadStats(); loadQuestions(true); bindEvents();
+});
+
+function setHeaderDate() {
+  const d = new Date();
+  document.getElementById('headerDate').textContent =
+    d.toLocaleDateString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit', weekday:'long' });
+}
+
+function showSkeletons() {
+  const list = document.getElementById('questionList');
+  let h = '';
+  for (let i = 0; i < 6; i++)
+    h += '<div class="skel-row"><div class="skeleton skel-text" style="flex:1;height:16px"></div><div class="skeleton skel-badge"></div><div class="skeleton skel-btn"></div></div>';
+  list.innerHTML = h;
+}
+
+async function apiFetch(path, opts = {}) {
+  const r = await fetch(API_BASE + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || '请求失败 (' + r.status + ')'); }
+  return r.json();
+}
+
+async function loadStats() {
+  try {
+    const s = await apiFetch('/api/stats');
+    document.getElementById('statTotal').textContent = s.total;
+    document.getElementById('statPending').textContent = s.pending;
+    document.getElementById('statAdopted').textContent = s.adopted;
+    document.getElementById('statRejected').textContent = s.rejected;
+  } catch (e) { console.error('加载统计失败:', e); }
+}
+
+async function loadQuestions(reset = false) {
+  if (isLoading) return;
+  isLoading = true;
+  if (reset) { currentPageToken = null; showSkeletons(); }
+  const p = new URLSearchParams({ page_size: '20' });
+  if (currentStatus) p.set('status', currentStatus);
+  if (currentSearch) p.set('search', currentSearch);
+  if (currentPageToken) p.set('page_token', currentPageToken);
+  try {
+    const data = await apiFetch('/api/questions?' + p.toString());
+    if (reset) document.getElementById('questionList').innerHTML = '';
+    data.items.forEach(item => itemCache.set(item.record_id, item));
+    renderQuestions(data.items);
+    hasMore = data.has_more;
+    currentPageToken = data.page_token;
+    toggleLoadMore();
+    toggleEmpty(reset && data.items.length === 0);
+  } catch (e) {
+    if (reset) document.getElementById('questionList').innerHTML = '';
+    showToast('加载失败: ' + e.message, 'error');
+  } finally { isLoading = false; }
+}
+
+function renderQuestions(items) {
+  const list = document.getElementById('questionList');
+  items.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'q-row';
+    row.style.animation = 'fadeIn .3s ease ' + (i * 0.03) + 's both';
+    const bc = getBadgeClass(item.status), sl = getStatusLabel(item.status);
+    const pending = item.status === '待审阅';
+    row.innerHTML =
+      '<div class="q-content">' + escHtml(item.question || '（无内容）') + '</div>' +
+      '<div class="q-meta-inline"><span>' + (item.ask_time || '--') + '</span><span>' +
+      escHtml(item.ask_user || '--') + '</span><span>' + escHtml(item.source_channel || '--') + '</span></div>' +
+      '<div class="q-actions"><span class="badge ' + bc + '">' + sl + '</span>' +
+      '<button class="btn ' + (pending ? 'btn-primary' : 'btn-default') + '" data-id="' + item.record_id + '">' +
+      (pending ? '审阅' : '查看') + '</button></div>';
+    list.appendChild(row);
+  });
+}
+
+function getBadgeClass(s) { return s === '已审阅已采纳' ? 'badge-adopted' : s === '已审阅未采纳' ? 'badge-rejected' : 'badge-pending'; }
+function getStatusLabel(s) { return s === '已审阅已采纳' ? '已采纳' : s === '已审阅未采纳' ? '未采纳' : '待审阅'; }
+function toggleLoadMore() { document.getElementById('loadMoreWrap').style.display = hasMore ? '' : 'none'; }
+function toggleEmpty(show) { document.getElementById('emptyState').style.display = show ? '' : 'none'; }
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function bindEvents() {
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentStatus = tab.dataset.status;
+      loadQuestions(true);
+    });
+  });
+  let st;
+  document.getElementById('searchInput').addEventListener('input', e => {
+    clearTimeout(st);
+    st = setTimeout(() => { currentSearch = e.target.value.trim(); loadQuestions(true); }, 300);
+  });
+  document.getElementById('btnLoadMore').addEventListener('click', () => loadQuestions(false));
+  document.getElementById('questionList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-id]');
+    if (btn) openModal(btn.dataset.id);
+  });
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalMask').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+}
+
+function openModal(id) {
+  const rec = itemCache.get(id);
+  if (!rec) { showToast('记录未找到', 'error'); return; }
+  currentRecord = rec;
+  renderModal(rec);
+  document.getElementById('modalMask').classList.add('open');
+}
+function closeModal() { document.getElementById('modalMask').classList.remove('open'); currentRecord = null; }
+
+function renderModal(r) {
+  const pending = r.status === '待审阅';
+  const bc = getBadgeClass(r.status), sl = getStatusLabel(r.status);
+  let h = '<div class="modal-question">' + escHtml(r.question || '（无内容）') + '</div>' +
+    '<div class="modal-meta"><span>时间：' + (r.ask_time || '--') + '</span><span>用户：' +
+    escHtml(r.ask_user || '--') + '</span><span>渠道：' + escHtml(r.source_channel || '--') +
+    '</span><span>状态：<span class="badge ' + bc + '" style="margin-left:4px">' + sl + '</span></span></div>' +
+    '<div class="modal-divider"></div>';
+
+  if (pending) {
+    h += '<div class="modal-actions">' +
+      '<button class="btn-mode btn-mode-reject" id="btnModeReject">不采纳</button>' +
+      '<button class="btn-mode btn-mode-adopt" id="btnModeAdopt">采纳并补充答案</button></div>' +
+      '<div class="action-panel" id="panelReject"><div class="field-group"><label>不采纳原因</label>' +
+      '<select id="rejectReason"><option value="已有类似问答">已有类似问答</option><option value="问题无意义">问题无意义</option>' +
+      '<option value="非业务范围">非业务范围</option><option value="其他">其他</option></select></div>' +
+      '<div class="field-group"><label>备注（可选）</label><input type="text" id="rejectRemark" placeholder="补充说明..."></div>' +
+      '<button class="btn-submit btn-submit-reject" id="btnSubmitReject">确认不采纳</button></div>' +
+      '<div class="action-panel" id="panelAdopt"><div class="field-group"><label>补充答案</label>' +
+      '<textarea id="adoptAnswer" placeholder="请输入该问题的标准答案..."></textarea></div>' +
+      '<div class="field-group"><label>备注（可选）</label><input type="text" id="adoptRemark" placeholder="补充说明..."></div>' +
+      '<button class="btn-submit btn-submit-adopt" id="btnSubmitAdopt">提交并写入知识库</button></div>';
+  } else {
+    let info = '';
+    if (r.status === '已审阅已采纳') {
+      info = '<p><strong>补充答案：</strong>' + escHtml(r.answer) + '</p>';
+      if (r.dify_doc_id) info += '<p><strong>Dify文档ID：</strong><span style="font-family:var(--fm)">' + escHtml(r.dify_doc_id) + '</span></p>';
+    } else {
+      info = '<p><strong>不采纳原因：</strong>' + escHtml(r.reject_reason) + '</p>';
+    }
+    if (r.reviewer) info += '<p><strong>审阅人：</strong>' + escHtml(r.reviewer) + '</p>';
+    if (r.review_time) info += '<p><strong>审阅时间：</strong>' + r.review_time + '</p>';
+    if (r.remark) info += '<p><strong>备注：</strong>' + escHtml(r.remark) + '</p>';
+    h += '<div class="reviewed-info">' + info + '</div>';
+  }
+  document.getElementById('modalBody').innerHTML = h;
+  if (pending) bindModalActions();
+}
+
+function bindModalActions() {
+  const bR = document.getElementById('btnModeReject'), bA = document.getElementById('btnModeAdopt');
+  const pR = document.getElementById('panelReject'), pA = document.getElementById('panelAdopt');
+  bR.addEventListener('click', () => { bR.classList.toggle('active'); bA.classList.remove('active'); pR.classList.toggle('visible'); pA.classList.remove('visible'); });
+  bA.addEventListener('click', () => { bA.classList.toggle('active'); bR.classList.remove('active'); pA.classList.toggle('visible'); pR.classList.remove('visible'); });
+  document.getElementById('btnSubmitReject').addEventListener('click', submitReject);
+  document.getElementById('btnSubmitAdopt').addEventListener('click', submitAdopt);
+}
+
+async function submitReject() {
+  if (!currentRecord) return;
+  const btn = document.getElementById('btnSubmitReject');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    await apiFetch('/api/questions/' + currentRecord.record_id + '/reject', {
+      method: 'PUT',
+      body: JSON.stringify({ reason: document.getElementById('rejectReason').value, remark: document.getElementById('rejectRemark').value }),
+    });
+    showToast('已标记为不采纳', 'success');
+    closeModal(); loadStats(); loadQuestions(true);
+  } catch (e) { showToast('操作失败: ' + e.message, 'error'); btn.disabled = false; btn.textContent = '确认不采纳'; }
+}
+
+async function submitAdopt() {
+  const answer = document.getElementById('adoptAnswer').value.trim();
+  if (!answer) { showToast('请填写答案', 'error'); return; }
+  if (!currentRecord) return;
+  const btn = document.getElementById('btnSubmitAdopt');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    await apiFetch('/api/questions/' + currentRecord.record_id + '/adopt', {
+      method: 'PUT',
+      body: JSON.stringify({ answer: answer, remark: document.getElementById('adoptRemark').value }),
+    });
+    showToast('已采纳并写入知识库', 'success');
+    closeModal(); loadStats(); loadQuestions(true);
+  } catch (e) { showToast('操作失败: ' + e.message, 'error'); btn.disabled = false; btn.textContent = '提交并写入知识库'; }
+}
+
+function showToast(msg, type = 'success') {
+  const w = document.getElementById('toastWrap'), t = document.createElement('div');
+  t.className = 'toast toast-' + type; t.textContent = msg;
+  w.appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.DS_Store
+backend/.env
+backend/__pycache__/
+.claude/
+个人信息/
+采购人知识库问答对持续补充.MD
